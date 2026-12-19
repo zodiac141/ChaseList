@@ -1,18 +1,11 @@
 // Hero illustration: over-the-shoulder view of a tidy accountant's desk in morning light.
 // Laptop shows a checklist dashboard; manila folders sit beside it. Colors come only from tokens.
-const rows = [
-  { name: 'Dana M. · 1040 + Sch C', count: '3 of 5', done: false },
-  { name: 'Weaver LLC · S-corp', count: '9 of 9', done: true },
-  { name: 'R. Patel · 1040', count: '6 of 6', done: true },
-  { name: 'Lopez & Co. · Books', count: '2 of 4', done: false },
-  { name: 'T. Nguyen · Sch C', count: '7 of 7', done: true },
-];
 
 function Check({ x, y }) {
   return <path d={`M${x} ${y + 4}l3 3 6-7`} stroke="var(--accent)" strokeWidth="1.8" fill="none" strokeLinecap="round" strokeLinejoin="round" />;
 }
 
-export default function HeroArt() {
+export default function HeroArt({ rows }) {
   return (
     <svg className="hero-art" viewBox="0 0 520 470" role="img"
       aria-label="An accountant's desk in morning light: a laptop showing a client checklist dashboard with green checkmarks, beside a short stack of manila client folders.">

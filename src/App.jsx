@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Icon } from './icons.jsx';
 import HeroArt from './HeroArt.jsx';
 import { saveLead, EMAIL_RE } from './leads.js';
+import { MARKETS, content, detectMarket } from './markets.jsx';
 
 const SUCCESS = "You're on the founding list. You'll get one email from us when early access opens — with your 25 free client checklists already attached to your account. Nothing else lands in your inbox before then.";
 const PRIVACY = 'One launch email. No spam, no list-selling — we know whose inbox this is.';
@@ -97,77 +98,22 @@ function TierDialog({ tier, onClose }) {
   );
 }
 
-/* ---------- Content (verbatim from the brief) ---------- */
-const pains = [
-  { icon: 'mail', text: <>You've sent the same “just checking in on those W-2s” email five times this week.</> },
-  { icon: 'hourglass', text: <>The client said “on it” two weeks ago. Your deadline stack didn't wait.</> },
-  { icon: 'message', text: <>Your portal is so clunky clients email you the files anyway — or text you photos at 11 PM.</> },
-  { icon: 'trendingUp', text: <>And now your practice suite wants per-client pricing. One solo practitioner's renewal went from $1,300 to $13,450.</> },
-];
-
-const steps = [
-  { title: 'Pick a checklist.', body: 'Choose a template — 1040, Schedule C, S-corp, monthly books — tweak it, and send the client their link. Under two minutes.' },
-  { title: 'Clients upload, no login.', body: 'They tap the link on their phone, snap photos or attach files, and watch items check off. No portal, no password.' },
-  { title: "ChaseList nudges until it's done.", body: "Automatic reminders go out on your schedule and stop the second the last item lands. Your dashboard shows who's done, who's stuck, and who never opened the link." },
-];
-
-const benefits = [
-  { icon: 'clock', title: 'Get your hours back', body: 'The 5–10 weekly hours you spend on reminders go back to billable work.' },
-  { icon: 'smartphone', title: 'Clients actually use it', body: 'One link, no login. If they can answer a text, they can finish the list.' },
-  { icon: 'bellOff', title: 'Reminders that know when to quit', body: 'Nudges stop automatically the moment the list is complete. No over-pestering your best clients.' },
-  { icon: 'grid', title: 'See the whole season at a glance', body: 'One dashboard: complete, stuck, or never opened. Know who to call before the deadline does.' },
-  { icon: 'tag', title: 'Flat price, no per-client math', body: '$49 or $149 a month for the whole firm. Your client count never changes your bill.' },
-  { icon: 'folder', title: 'Keeps your stack intact', body: 'Works alongside Drake, Lacerte, or ProSeries. Files export to your own Google Drive.' },
-];
-
-const tiers = [
-  {
-    name: 'Solo', price: '$49', recommended: true,
-    best: 'one-preparer firms done chasing by email.',
-    features: ['Up to 150 active client checklists', 'All US-tax templates (1040, Sch C, S-corp, 1099, bookkeeping)', 'Automatic email reminders + live dashboard', 'Export files to your Google Drive'],
-  },
-  {
-    name: 'Firm', price: '$149',
-    best: '2–9-staff firms replacing a per-client renewal quote.',
-    features: ['Unlimited active client checklists', 'Everything in Solo, at firm volume', 'Priority support during filing season', 'Free setup help moving your client list over'],
-  },
-];
-
-const faqs = [
-  { q: 'Is ChaseList available yet?', a: "Not yet — this page is for founding early access. Sign up and you'll get one email when early access opens, aimed at before the 2027 filing season, plus your first 25 client checklists free. No charge until you choose a plan." },
-  { q: 'Is it secure enough for tax documents?', a: "Yes — that's non-negotiable. Files are encrypted in transit and at rest, links are unique per client, and documents export to your own Google Drive. We're building to the FTC Safeguards Rule obligations tax preparers carry." },
-  { q: 'Will my clients actually use it?', a: "That's the whole design. No account, no password, no app. They tap a link, snap a photo of a W-2, and the item checks off. If they can answer a text, they can finish the list." },
-  { q: 'How is this different from TaxDome or Canopy?', a: 'Those are full suites — CRM, billing, signatures, workflows — with pricing and setup to match. ChaseList does one job: get documents in without you chasing. You keep your tax engine and your files.' },
-  { q: 'Why pay for this when email is free?', a: "Email is free; your hours aren't. If follow-ups eat even five hours a week at your billing rate, $49 a month pays for itself in the first morning of tax season." },
-  { q: 'How long does setup take?', a: 'An afternoon. Templates for 1040, Schedule C, and S-corp returns are built in — add your client names, send links, done. No migration project, no training videos.' },
-];
-
-const demoItems = [
-  { done: true, name: 'W-2', status: 'uploaded Jan 28, 9:14 PM' },
-  { done: true, name: '1099-NEC (×2)', status: 'uploaded Jan 28' },
-  { done: true, name: "Driver's license", status: 'uploaded Jan 28' },
-  { done: false, name: '1098 mortgage interest', status: 'nudge scheduled Fri 10:00 AM' },
-  { done: false, name: 'Prior-year return', status: 'nudge scheduled Fri 10:00 AM' },
-];
-
-/* ---------- Reveal-on-scroll (transform + opacity only) ---------- */
-function useReveal() {
-  useEffect(() => {
-    const els = document.querySelectorAll('.rv');
-    if (!('IntersectionObserver' in window)) { els.forEach((el) => el.classList.add('in')); return; }
-    const io = new IntersectionObserver((entries) => {
-      entries.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } });
-    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
-    els.forEach((el) => io.observe(el));
-    return () => io.disconnect();
-  }, []);
-}
 const d = (i) => ({ '--d': `${i * 60}ms` });
 
 /* ---------- Page ---------- */
 export default function App() {
   const [tier, setTier] = useState(null);
-  useReveal();
+  const [market, setMarket] = useState(detectMarket);
+  const m = MARKETS[market];
+  const { steps, benefits, tiers, faqs, missing } = content(m);
+  const demo = m.demo;
+
+  useEffect(() => {
+    document.documentElement.lang = m.lang;
+    const url = new URL(location.href);
+    url.searchParams.set('market', market);
+    history.replaceState(null, '', url);
+  }, [market, m.lang]);
 
   function goToSignup(e) {
     e.preventDefault();
@@ -191,6 +137,11 @@ export default function App() {
             <a href="#pricing">Pricing</a>
             <a href="#faq">FAQ</a>
           </nav>
+          <div className="market" role="group" aria-label="Country">
+            {Object.entries(MARKETS).map(([k, v]) => (
+              <button key={k} type="button" aria-pressed={k === market} onClick={() => setMarket(k)}>{v.label}</button>
+            ))}
+          </div>
           <a href="#signup" className="btn btn-primary btn-nav" onClick={goToSignup}>Get early access</a>
         </div>
       </header>
@@ -201,14 +152,14 @@ export default function App() {
           <div className="wrap hero-grid">
             <div className="hero-copy">
               <h1 className="rv" style={d(0)}>Stop chasing client documents. Start finishing returns.</h1>
-              <p className="lede rv" style={d(1)}>One checklist link per client, automatic nudges until every item lands — built for solo tax pros and small firms.</p>
+              <p className="lede rv" style={d(1)}>{m.lede}</p>
               <div className="rv" style={d(2)} id="signup">
                 <LeadForm source="hero" idPrefix="hero" />
               </div>
-              <p className="small muted cred rv" style={d(3)}>Tax pros report spending 5–10 hours a week on hand-typed reminder emails during busy season.</p>
+              <p className="small muted cred rv" style={d(3)}>{m.cred}</p>
             </div>
             <div className="hero-visual rv" style={d(2)}>
-              <HeroArt />
+              <HeroArt rows={m.hero} />
             </div>
           </div>
         </section>
@@ -216,23 +167,23 @@ export default function App() {
         {/* 2. PROBLEM */}
         <section className="band-surface" aria-labelledby="problem-h">
           <div className="wrap narrow">
-            <h2 id="problem-h" className="rv">The follow-up loop is eating your season</h2>
+            <h2 id="problem-h" className="rv">The follow-up loop is eating your {m.season}</h2>
             <ul className="pains">
-              {pains.map((p, i) => (
+              {m.pains.map((p, i) => (
                 <li key={i} className="rv" style={d(i)}>
                   <Icon name={p.icon} />
                   <span>{p.text}</span>
                 </li>
               ))}
             </ul>
-            <p className="closing rv">You didn't become a tax pro to write reminder emails. There's a simpler fix than another suite.</p>
+            <p className="closing rv">You didn't become a {m.pro} to write reminder emails. There's a simpler fix than another suite.</p>
           </div>
         </section>
 
         {/* 3. HOW IT WORKS + DEMO */}
         <section className="band-bg" id="how" aria-labelledby="how-h">
           <div className="wrap">
-            <h2 id="how-h" className="rv">Three steps. Zero follow-up emails.</h2>
+            <h2 id="how-h" className="rv">Three steps. Zero follow-up emails from you.</h2>
             <ol className="steps">
               {steps.map((s, i) => (
                 <li key={i} className="rv" style={d(i)}>
@@ -243,36 +194,36 @@ export default function App() {
               ))}
             </ol>
 
-            <p className="demo-intro rv">Here's what one client looks like in ChaseList.</p>
+            <p className="demo-intro rv">Steps 2 and 3 for one client, {demo.first}:</p>
             <div className="demo">
               <figure className="card demo-card rv" style={d(0)}>
-                <figcaption className="demo-label">What your client gets</figcaption>
+                <figcaption className="demo-label"><span className="step-num" aria-hidden="true">2</span>What your client gets</figcaption>
                 <div className="phone">
                   <div className="phone-bar" aria-hidden="true"><span /></div>
                   <div className="msg">
-                    <p className="msg-subject">Subject: 2 items left on your tax checklist</p>
-                    <p>Hi Dana — your checklist for Weaver CPA has 2 items left:</p>
+                    <p className="msg-subject">Subject: {missing.length} items left on your tax checklist</p>
+                    <p>Hi {demo.first}, your checklist for {demo.firm} has {missing.length} items left:</p>
                     <ul className="msg-list">
-                      <li>1098 mortgage interest statement</li>
-                      <li>Last year's tax return</li>
+                      {missing.map((it) => <li key={it.name}>{it.name}</li>)}
                     </ul>
-                    <p>Tap to snap a photo or upload a file: <span className="msg-link">Open your checklist</span></p>
+                    <p>Tap to snap a photo or upload a file:</p>
+                    <span className="msg-link">Open your checklist</span>
                     <p>Takes about two minutes.</p>
                     <p className="small muted msg-sig">— Sent automatically. Reminders stop when your list is done.</p>
                   </div>
                 </div>
-                <p className="small muted demo-foot">Nudge #2 of a schedule you set. No account, no password, no app for Dana to install.</p>
+                <p className="small muted demo-foot">Reminder #2 of a schedule you set. No account, no password, no app for {demo.first} to install.</p>
               </figure>
 
               <figure className="card demo-card rv" style={d(1)}>
-                <figcaption className="demo-label">What you see</figcaption>
+                <figcaption className="demo-label"><span className="step-num" aria-hidden="true">3</span>What you see</figcaption>
                 <div className="dash">
                   <div className="dash-head">
-                    <p className="dash-client">Dana M. — 1040 + Schedule C</p>
-                    <p className="dash-count">3 of 5 in</p>
+                    <p className="dash-client">{demo.client}</p>
+                    <p className="dash-count">{demo.items.length - missing.length} of {demo.items.length} in</p>
                   </div>
                   <ul className="dash-items">
-                    {demoItems.map((it) => (
+                    {demo.items.map((it) => (
                       <li key={it.name} className={it.done ? 'done' : 'open'}>
                         <Icon name={it.done ? 'check' : 'circle'} size={20} className={`icon ${it.done ? 'ok' : 'pending'}`} />
                         <span className="sr-only">{it.done ? 'Uploaded: ' : 'Missing: '}</span>
@@ -285,10 +236,10 @@ export default function App() {
                 </div>
               </figure>
             </div>
-            <p className="demo-caption rv">When Dana uploads the last two items, her reminders stop and her card turns green. You never typed a word.</p>
+            <p className="demo-caption rv">When {demo.first} uploads the last two items, {demo.her} reminders stop and {demo.her} card turns green. You never typed a word.</p>
 
             <div className="inline-cta rv">
-              <p className="offer">Founding-user early access before the 2027 filing season, plus your first 25 client checklists free when ChaseList launches.</p>
+              <p className="offer">Founding-user early access {m.launch}, plus your first 25 client checklists free when ChaseList launches.</p>
               <LeadForm source="how-it-works" idPrefix="how" />
             </div>
           </div>
@@ -333,14 +284,14 @@ export default function App() {
                 </article>
               ))}
             </div>
-            <p className="small muted center tier-note rv">Clicking a tier joins the founding list for that plan — you won't be charged anything today.</p>
+            <p className="small muted center tier-note rv">Founding users get their first 25 client checklists free. Clicking a plan joins the founding list — you won't be charged anything today.</p>
           </div>
         </section>
 
         {/* 6. FAQ */}
         <section className="band-surface" id="faq" aria-labelledby="faq-h">
           <div className="wrap narrow">
-            <h2 id="faq-h" className="rv">Questions tax pros ask first</h2>
+            <h2 id="faq-h" className="rv">Questions {m.pros} ask first</h2>
             <dl className="faq">
               {faqs.map((f) => (
                 <div key={f.q} className="faq-item rv">
@@ -355,8 +306,8 @@ export default function App() {
         {/* 7. FINAL CTA */}
         <section className="band-bg final" aria-labelledby="final-h">
           <div className="wrap final-inner">
-            <h2 id="final-h" className="rv">Get every document in before the deadline — without writing one more reminder email.</h2>
-            <p className="lede rv" style={d(1)}>Founding users get early access before filing season and their first 25 client checklists free. No card, no commitment.</p>
+            <h2 id="final-h" className="rv">Get every document in before the deadline, without writing one more reminder email.</h2>
+            <p className="lede rv" style={d(1)}>Founding users get early access {m.launch} and their first 25 client checklists free. No card, no commitment.</p>
             <div className="rv" style={d(2)}>
               <LeadForm source="final-cta" idPrefix="final" />
             </div>
